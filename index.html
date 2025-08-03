@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pang-rebound ka lang Arena</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(to bottom, #1a1a2e, #16213e);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-bottom: 2px solid #e94560;
+        }
+        
+        .game-stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 5px 10px;
+            border-radius: 15px;
+        }
+        
+        .game-container {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .player-base, .enemy-base {
+            width: 150px;
+            height: 150px;
+            position: absolute;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            z-index: 10;
+        }
+        
+        .player-base {
+            left: 20px;
+            background: rgba(0, 128, 0, 0.5);
+            border: 3px solid #0f0;
+        }
+        
+        .enemy-base {
+            right: 20px;
+            background: rgba(255, 0, 0, 0.5);
+            border: 3px solid #f00;
+        }
+        
+        .base-health {
+            position: absolute;
+            top: -30px;
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .health-bar {
+            height: 100%;
+            background: linear-gradient(to right, #ff0000, #ffff00, #00ff00);
+            transition: width 0.5s;
+        }
+        
+        .battlefield {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .character {
+            position: absolute;
+            font-size: 30px;
+            transition: all 0.5s;
+            z-index: 5;
+            pointer-events: none;
+        }
+        
+        .player-character {
+            bottom: 150px;
+        }
+        
+        .enemy-character {
+            bottom: 150px;
+        }
+        
+        .shop {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #e94560;
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            gap: 15px;
+            z-index: 20;
+        }
+        
+        .shop-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #fff;
+            border-radius: 5px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 120px;
+        }
+        
+        .shop-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+        
+        .shop-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .shop-item.disabled:hover {
+            transform: none;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .level-indicator {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 20px;
+            border-radius: 20px;
+            z-index: 20;
+        }
+        
+        .game-over, .level-complete {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            display: none;
+        }
+        
+        .game-over h2, .level-complete h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        
+        .game-over button, .level-complete button {
+            padding: 10px 20px;
+            font-size: 20px;
+            background: #e94560;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .game-over button:hover, .level-complete button:hover {
+            background: #c13651;
+            transform: scale(1.05);
+        }
+        
+        .ai-message {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 2px solid #e94560;
+            max-width: 80%;
+            text-align: center;
+            z-index: 30;
+            display: none;
+        }
+        
+        .exp-bar-container {
+            width: 200px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+        
+        .exp-bar {
+            height: 100%;
+            background: linear-gradient(to right, #4361ee, #3f37c9);
+            width: 0%;
+            transition: width 0.5s;
+        }
+        
+        .shop-number {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            background: #e94560;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-header">
+        <div class="game-stats">
+            <div class="stat-item">
+                <span>❤️</span>
+                <span id="lives">3</span>
+            </div>
+            <div class="stat-item">
+                <span>🪙</span>
+                <span id="coins">0</span>
+            </div>
+            <div class="stat-item">
+                <span>⭐</span>
+                <span id="level">1</span>
+            </div>
+        </div>
+        <div class="exp-bar-container">
+            <div class="exp-bar" id="exp-bar"></div>
+        </div>
+    </div>
+    
+    <div class="level-indicator">Level <span id="current-level">1</span></div>
+    
+    <div class="ai-message" id="ai-message"></div>
+    
+    <div class="game-container">
+        <div class="player-base">
+            <div class="base-health">
+                <div class="health-bar" id="player-health" style="width: 100%"></div>
+            </div>
+            <span style="font-size: 50px;">🏠</span>
+            <span>Your House</span>
+        </div>
+        
+        <div class="enemy-base">
+            <div class="base-health">
+                <div class="health-bar" id="enemy-health" style="width: 100%"></div>
+            </div>
+            <span style="font-size: 50px;">🏠</span>
+            <span>Ex's House</span>
+        </div>
+        
+        <div class="battlefield" id="battlefield"></div>
+        
+        <div class="shop">
+            <div class="shop-item" id="buy-ally">
+                <div class="shop-number">1</div>
+                <div style="font-size: 30px;">💑</div>
+                <div>Love Ally</div>
+                <div>🪙 1</div>
+                <div style="margin-top: 5px; font-weight: bold;">BUY</div>
+            </div>
+            <div class="shop-item" id="buy-warrior">
+                <div class="shop-number">2</div>
+                <div style="font-size: 30px;">🗡️</div>
+                <div>Heart Warrior</div>
+                <div>🪙 2</div>
+                <div style="margin-top: 5px; font-weight: bold;">BUY</div>
+            </div>
+            <div class="shop-item" id="buy-tank">
+                <div class="shop-number">3</div>
+                <div style="font-size: 30px;">🛡️</div>
+                <div>Love Tank</div>
+                <div>🪙 3</div>
+                <div style="margin-top: 5px; font-weight: bold;">BUY</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="game-over" id="game-over">
+        <h2>Game Over!</h2>
+        <p>Your heart has been broken too many times...</p>
+        <button onclick="restartGame()">Try Again</button>
+    </div>
+    
+    <div class="level-complete" id="level-complete">
+        <h2>Level Complete!</h2>
+        <p>You've defeated your ex!</p>
+        <button onclick="nextLevel()">Next Level</button>
+    </div>
+    
+    <script>
+        // Game variables
+        let coins = 0;
+        let lives = 3;
+        let level = 1;
+        let exp = 0;
+        let playerBaseHealth = 100;
+        let enemyBaseHealth = 100;
+        let playerCharacters = [];
+        let enemyCharacters = [];
+        let gameRunning = true;
+        let coinInterval;
+        let spawnInterval;
+        let gameLoopInterval;
+        
+        // Sound effects
+        const sounds = {
+            coin: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            buy: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            attack: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            win: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            lose: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT')
+        };
+        
+        // Character types
+        const characterTypes = {
+            ally: { emoji: '💑', health: 30, damage: 5, speed: 1, cost: 1 },
+            warrior: { emoji: '🗡️', health: 50, damage: 10, speed: 1.5, cost: 2 },
+            tank: { emoji: '🛡️', health: 100, damage: 15, speed: 0.8, cost: 3 }
+        };
+        
+        // AI messages
+        const aiMessages = [
+            "Buy allies to defend your heart!",
+            "Your ex is coming! Prepare yourself!",
+            "Collect coins to strengthen your defenses!",
+            "Third parties are joining your ex! Be careful!",
+            "Your heart is strong! Keep fighting!",
+            "Victory is near! Don't give up!",
+            "Your ex is getting stronger! Buy more allies!",
+            "Protect your home at all costs!"
+        ];
+        
+        // Initialize game
+        function initGame() {
+            updateUI();
+            startCoinGeneration();
+            startEnemySpawning();
+            startGameLoop();
+            showAIMessage("Welcome to Pang-rebound ka lang Arena! Defend your heart!");
+        }
+        
+        // Start generating coins
+        function startCoinGeneration() {
+            coinInterval = setInterval(() => {
+                if (gameRunning) {
+                    coins++;
+                    updateUI();
+                    sounds.coin.play();
+                }
+            }, 1000);
+        }
+        
+        // Start spawning enemies
+        function startEnemySpawning() {
+            spawnInterval = setInterval(() => {
+                if (gameRunning) {
+                    spawnEnemy();
+                }
+            }, 5000 - (level * 100)); // Spawn faster as levels increase
+        }
+        
+        // Main game loop
+        function startGameLoop() {
+            gameLoopInterval = setInterval(() => {
+                if (gameRunning) {
+                    moveCharacters();
+                    checkCollisions();
+                    updateExp();
+                    
+                    // Random AI messages
+                    if (Math.random() < 0.01) {
+                        showAIMessage(aiMessages[Math.floor(Math.random() * aiMessages.length)]);
+                    }
+                }
+            }, 100);
+        }
+        
+        // Spawn enemy
+        function spawnEnemy() {
+            const battlefield = document.getElementById('battlefield');
+            const enemyType = Math.random() < 0.7 ? 'ex' : 'thirdParty';
+            const enemy = characterTypes[enemyType];
+            
+            const enemyElement = document.createElement('div');
+            enemyElement.className = 'character enemy-character';
+            enemyElement.textContent = enemyType === 'ex' ? '💔' : '👥';
+            enemyElement.style.right = '170px';
+            enemyElement.style.bottom = '150px';
+            
+            battlefield.appendChild(enemyElement);
+            
+            enemyCharacters.push({
+                element: enemyElement,
+                type: enemyType,
+                health: enemyType === 'ex' ? 40 : 60,
+                maxHealth: enemyType === 'ex' ? 40 : 60,
+                damage: enemyType === 'ex' ? 8 : 12,
+                speed: enemyType === 'ex' ? 1.2 : 1,
+                position: window.innerWidth - 170
+            });
+        }
+        
+        // Buy character
+        function buyCharacter(type) {
+            const character = characterTypes[type];
+            
+            if (coins >= character.cost) {
+                coins -= character.cost;
+                updateUI();
+                sounds.buy.play();
+                
+                const battlefield = document.getElementById('battlefield');
+                const characterElement = document.createElement('div');
+                characterElement.className = 'character player-character';
+                characterElement.textContent = character.emoji;
+                characterElement.style.left = '170px';
+                characterElement.style.bottom = '150px';
+                
+                battlefield.appendChild(characterElement);
+                
+                playerCharacters.push({
+                    element: characterElement,
+                    type: type,
+                    health: character.health,
+                    maxHealth: character.health,
+                    damage: character.damage,
+                    speed: character.speed,
+                    position: 170
+                });
+                
+                showAIMessage(`You bought a ${type}!`);
+            }
+        }
+        
+        // Move characters
+        function moveCharacters() {
+            // Move player characters
+            playerCharacters.forEach(char => {
+                char.position += char.speed;
+                char.element.style.left = char.position + 'px';
+                
+                // Check if reached enemy base
+                if (char.position >= window.innerWidth - 200) {
+                    attackEnemyBase(char);
+                }
+            });
+            
+            // Move enemy characters
+            enemyCharacters.forEach(char => {
+                char.position -= char.speed;
+                char.element.style.right = (window.innerWidth - char.position) + 'px';
+                
+                // Check if reached player base
+                if (char.position <= 200) {
+                    attackPlayerBase(char);
+                }
+            });
+        }
+        
+        // Check collisions between characters
+        function checkCollisions() {
+            playerCharacters.forEach((playerChar, pIndex) => {
+                enemyCharacters.forEach((enemyChar, eIndex) => {
+                    const playerPos = playerChar.position;
+                    const enemyPos = enemyChar.position;
+                    
+                    // Check if characters are close enough to fight
+                    if (Math.abs(playerPos - enemyPos) < 50) {
+                        // Fight!
+                        playerChar.health -= enemyChar.damage;
+                        enemyChar.health -= playerChar.damage;
+                        
+                        sounds.attack.play();
+                        
+                        // Update character appearance based on health
+                        const playerHealthPercent = playerChar.health / playerChar.maxHealth;
+                        const enemyHealthPercent = enemyChar.health / enemyChar.maxHealth;
+                        
+                        playerChar.element.style.opacity = 0.5 + (playerHealthPercent * 0.5);
+                        enemyChar.element.style.opacity = 0.5 + (enemyHealthPercent * 0.5);
+                        
+                        // Remove dead characters
+                        if (playerChar.health <= 0) {
+                            playerChar.element.remove();
+                            playerCharacters.splice(pIndex, 1);
+                        }
+                        
+                        if (enemyChar.health <= 0) {
+                            enemyChar.element.remove();
+                            enemyCharacters.splice(eIndex, 1);
+                            exp += 10;
+                        }
+                    }
+                });
+            });
+        }
+        
+        // Attack enemy base
+        function attackEnemyBase(character) {
+            enemyBaseHealth -= character.damage;
+            updateUI();
+            
+            character.element.remove();
+            playerCharacters = playerCharacters.filter(c => c !== character);
+            
+            if (enemyBaseHealth <= 0) {
+                levelComplete();
+            }
+        }
+        
+        // Attack player base
+        function attackPlayerBase(character) {
+            playerBaseHealth -= character.damage;
+            updateUI();
+            
+            character.element.remove();
+            enemyCharacters = enemyCharacters.filter(c => c !== character);
+            
+            if (playerBaseHealth <= 0) {
+                loseLife();
+            }
+        }
+        
+        // Update experience
+        function updateExp() {
+            const expBar = document.getElementById('exp-bar');
+            expBar.style.width = (exp % 100) + '%';
+            
+            if (exp >= 100 && exp % 100 === 0) {
+                showAIMessage("Level up! Your allies are stronger now!");
+                // Increase ally damage
+                playerCharacters.forEach(char => {
+                    char.damage += 5;
+                });
+            }
+        }
+        
+        // Lose a life
+        function loseLife() {
+            lives--;
+            updateUI();
+            sounds.lose.play();
+            
+            if (lives <= 0) {
+                gameOver();
+            } else {
+                // Reset bases
+                playerBaseHealth = 100;
+                enemyBaseHealth = 100;
+                
+                // Clear battlefield
+                document.getElementById('battlefield').innerHTML = '';
+                playerCharacters = [];
+                enemyCharacters = [];
+                
+                showAIMessage(`You lost a life! ${lives} lives remaining.`);
+            }
+        }
+        
+        // Level complete
+        function levelComplete() {
+            gameRunning = false;
+            sounds.win.play();
+            document.getElementById('level-complete').style.display = 'flex';
+        }
+        
+        // Next level
+        function nextLevel() {
+            level++;
+            if (level > 100) {
+                showAIMessage("Congratulations! You've completed all levels and healed your heart!");
+                // Reset to level 1 for endless play
+                level = 1;
+            }
+            
+            // Reset game state
+            playerBaseHealth = 100;
+            enemyBaseHealth = 100;
+            exp = 0;
+            
+            // Clear battlefield
+            document.getElementById('battlefield').innerHTML = '';
+            playerCharacters = [];
+            enemyCharacters = [];
+            
+            // Update UI
+            updateUI();
+            document.getElementById('level-complete').style.display = 'none';
+            
+            // Restart game loops
+            gameRunning = true;
+            clearInterval(spawnInterval);
+            startEnemySpawning();
+            
+            showAIMessage(`Level ${level}! Your ex is bringing more friends!`);
+        }
+        
+        // Game over
+        function gameOver() {
+            gameRunning = false;
+            sounds.lose.play();
+            document.getElementById('game-over').style.display = 'flex';
+        }
+        
+        // Restart game
+        function restartGame() {
+            // Reset game state
+            coins = 0;
+            lives = 3;
+            level = 1;
+            exp = 0;
+            playerBaseHealth = 100;
+            enemyBaseHealth = 100;
+            
+            // Clear battlefield
+            document.getElementById('battlefield').innerHTML = '';
+            playerCharacters = [];
+            enemyCharacters = [];
+            
+            // Update UI
+            updateUI();
+            document.getElementById('game-over').style.display = 'none';
+            
+            // Restart game loops
+            gameRunning = true;
+            clearInterval(coinInterval);
+            clearInterval(spawnInterval);
+            clearInterval(gameLoopInterval);
+            
+            initGame();
+        }
+        
+        // Update UI
+        function updateUI() {
+            document.getElementById('coins').textContent = coins;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('level').textContent = level;
+            document.getElementById('current-level').textContent = level;
+            document.getElementById('player-health').style.width = playerBaseHealth + '%';
+            document.getElementById('enemy-health').style.width = enemyBaseHealth + '%';
+            
+            // Update shop buttons
+            document.getElementById('buy-ally').classList.toggle('disabled', coins < characterTypes.ally.cost);
+            document.getElementById('buy-warrior').classList.toggle('disabled', coins < characterTypes.warrior.cost);
+            document.getElementById('buy-tank').classList.toggle('disabled', coins < characterTypes.tank.cost);
+        }
+        
+        // Show AI message
+        function showAIMessage(message) {
+            const messageElement = document.getElementById('ai-message');
+            messageElement.textContent = message;
+            messageElement.style.display = 'block';
+            
+            // Use speech synthesis if available
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.rate = 1.2;
+                speechSynthesis.speak(utterance);
+            }
+            
+            setTimeout(() => {
+                messageElement.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Shop event listeners
+        document.getElementById('buy-ally').addEventListener('click', () => {
+            if (coins >= characterTypes.ally.cost) {
+                buyCharacter('ally');
+            }
+        });
+        
+        document.getElementById('buy-warrior').addEventListener('click', () => {
+            if (coins >= characterTypes.warrior.cost) {
+                buyCharacter('warrior');
+            }
+        });
+        
+        document.getElementById('buy-tank').addEventListener('click', () => {
+            if (coins >= characterTypes.tank.cost) {
+                buyCharacter('tank');
+            }
+        });
+        
+        // Start the game
+        initGame();
+    </script>
+</body>
+</html>
